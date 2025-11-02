@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 1. MySQL Database Service (FIXED and RUNNING)
+  mysql-db:
+    image: mysql:8.0
+    container_name: onlinegrocerystore-db
+    restart: always
+    environment:
+      # Correct: ONLY use MYSQL_ROOT_PASSWORD and MYSQL_DATABASE
+      MYSQL_ROOT_PASSWORD: Gowthami$1
+      MYSQL_DATABASE: onlinegrocerystore
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # 2. Spring Boot Backend Service (Build path corrected)
+  backend:
+    # Corrected: Points to the 'backend' folder for the Dockerfile
+    build: ./backend
+    container_name: onlinegrocerystore-backend
+    restart: on-failure
+    ports:
+      - "9091:9091"
+    # Ensures the backend waits for the database
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      # Correct: Uses the service name 'mysql-db' for communication
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/onlinegrocerystore?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Gowthami$1
+      SERVER_PORT: 9091
+      
+  # 3. Frontend Service (NEWLY ADDED)
+  frontend:
+    # Points to the 'frontend' folder for its Dockerfile
+    build: ./frontend 
+    container_name: onlinegrocerystore-frontend
+    restart: always
+    # Map host port 3000 to the Nginx port 80 inside the container
+    ports:
+      - "3000:80"
+    # Wait until the backend is running
+    depends_on:
+      backend:
+        condition: service_started

@@ -1,0 +1,65 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+
+jobs:
+  build-backend:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: Gowthami$1
+          MYSQL_DATABASE: onlinegrocerystore
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    # 🛠️ QUICK FIX: Grant execute permission to mvnw
+    - name: Grant execute permission to mvnw
+      run: chmod +x backend/mvnw
+
+    - name: Set up Java
+      uses: actions/setup-java@v3
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Build Backend with Maven Wrapper
+      run: ./mvnw clean package -DskipTests
+      working-directory: ./backend
+
+    - name: Build Docker Image
+      run: docker build -t onlinegrocerystore-backend .
+      working-directory: ./backend
+
+    - name: Wait for MySQL to be ready
+      run: |
+        echo "Waiting for MySQL..."
+        for i in {1..30}; do
+          mysqladmin ping -h 127.0.0.1 -P 3306 -u root -pGowthami$1 >/dev/null 2>&1 && break
+          echo "Waiting 5 seconds..."
+          sleep 5
+        done
+      shell: bash
+
+    - name: Run Backend Docker Container
+      run: docker run -d -p 9091:9091 --name onlinegrocerystore-backend onlinegrocerystore-backend
+      working-directory: ./backend

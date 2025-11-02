@@ -1,0 +1,29 @@
+name: Frontend CI
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    # ❌ Removed incorrect 'defaults' section
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install
+        working-directory: frontend # 🛠️ ADDED working-directory
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend # 🛠️ ADDED working-directory
